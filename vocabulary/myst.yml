@@ -41,6 +41,10 @@ project:
         - 2026/11/2026-11-12.md
         - 2026/11/2026-11-13.md
         - 2026/11/2026-11-16.md
+        - 2026/11/2026-11-23.md
+        - 2026/11/2026-11-24.md
+        - 2026/11/2026-11-25.md
+        - 2026/11/2026-11-26.md
       output: _build/exports/vocabulary-notes.pdf
   downloads:
     - id: vocabulary-notes-pdf
