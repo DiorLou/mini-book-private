@@ -14,6 +14,7 @@ project:
       articles:
         - intro.md
         - gravity-calibration.md
+        - gravity-calibration-code.md
       output: _build/exports/force-sensor-research.pdf
   downloads:
     - id: force-sensor-research-pdf
