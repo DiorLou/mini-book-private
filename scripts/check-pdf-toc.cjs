@@ -7,7 +7,11 @@ const { PDFDocument, PDFName, PDFDict, PDFArray } = require('pdf-lib');
 const { groupDestinations } = require('./pdf-toc-links.cjs');
 
 async function check(project, filename) {
-  const config = JSON.parse(fs.readFileSync(path.join(project, '_build/html/config.json')));
+  const siteConfigPath = path.join(project, '_build/site/config.json');
+  const configPath = fs.existsSync(siteConfigPath)
+    ? siteConfigPath
+    : path.join(project, '_build/html/config.json');
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const file = path.join(project, '_build/exports', filename);
   const qa = JSON.parse(fs.readFileSync(file.replace(/\.pdf$/, '.qa.json')));
   const pdf = await PDFDocument.load(fs.readFileSync(file));

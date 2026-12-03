@@ -26,7 +26,8 @@ $Projects = @(
     @{ Name = "计算机与深度学习"; Path = "deep learning"; Slug = "computer"; Pdf = "computer-notes.pdf" },
     @{ Name = "金融投资"; Path = "finance"; Slug = "finance"; Pdf = "finance-notes.pdf" },
     @{ Name = "American intonation"; Path = "american intonation"; Slug = "american-intonation"; Pdf = "american-intonation.pdf" },
-    @{ Name = "记单词"; Path = "vocabulary"; Slug = "vocabulary"; Pdf = "vocabulary-notes.pdf" }
+    @{ Name = "记单词"; Path = "vocabulary"; Slug = "vocabulary"; Pdf = "vocabulary-notes.pdf" },
+    @{ Name = "Force Sensor Research"; Path = "force-sensor-research"; Slug = "force-sensor-research"; Pdf = "force-sensor-research.pdf" }
 )
 $BuiltPdfs = @()
 

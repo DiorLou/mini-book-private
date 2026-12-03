@@ -46,7 +46,11 @@ function namedDestinations(document) {
 }
 
 async function main() {
-  const config = JSON.parse(await fs.readFile(path.join(root, 'config.json'), 'utf8'));
+  const configPath = path.join(project, '_build/site/config.json');
+  const config = JSON.parse(await fs.readFile(configPath, 'utf8').catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return fs.readFile(path.join(root, 'config.json'), 'utf8');
+  }));
   const book = config.projects[0];
   const groupLinks = groupDestinations(book.pages || []);
   const chapters = [

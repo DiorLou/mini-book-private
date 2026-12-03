@@ -1,0 +1,9 @@
+version: 1
+project:
+  toc:
+    - file: intro.md
+    - title: 力传感器标定
+      children:
+        - title: 六维力／力矩传感器
+          children:
+            - file: gravity-calibration.md
