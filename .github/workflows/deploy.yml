@@ -18,7 +18,7 @@ jobs:
   windows-script-check:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Parse scripts with Windows PowerShell 5.1
         shell: powershell
         run: |
@@ -33,16 +33,13 @@ jobs:
             }
           }
           if ($failed) { exit 1 }
-  deploy:
+  build:
     needs: windows-script-check
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v6
+      - uses: actions/setup-node@v5
         with:
           node-version: 22.x
       - name: Install browser PDF dependencies
@@ -60,9 +57,17 @@ jobs:
         run: ./scripts/build-all.ps1 -PublishDir "${{ runner.temp }}/site"
       - name: Verify PDF sidebar navigation
         run: node scripts/check-pdf-toc.cjs 'american intonation' american-intonation.pdf
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site
+          include-hidden-files: true
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
