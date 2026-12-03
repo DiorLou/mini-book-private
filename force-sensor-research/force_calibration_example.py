@@ -55,18 +55,21 @@ def estimate_center_of_mass(B, torques, R, h):
 
     # h 是底座下的重力，包含大小和方向。重心偏移由力矩提供约束。
     forces_flange = B.transpose(0, 2, 1) @ h
-    # R 只改变力矩分量所用的坐标轴，参考点仍是传感器原点。
-    torques_flange = torques @ R.T
-    # r × F = -skew(F) @ r。每组贡献三行，合成 (3N, 3) 系统。
-    design = np.vstack([-skew(force) for force in forces_flange])
-    observed = torques_flange.reshape(-1)
-    r_flange, _, rank, _ = np.linalg.lstsq(design, observed, rcond=None)
+    # 每行右乘 R 等价于列向量左乘 R.T，把预测重力转回传感器轴。
+    forces_sensor = forces_flange @ R
+    # r × F = -skew(F) @ r。每个块的三行分别预测 Tx、Ty、Tz。
+    blocks = [-skew(force) for force in forces_sensor]
+    design = np.vstack(blocks)
+    # 力矩读数已在传感器坐标系下，直接逐组展开，与 design 的行对应。
+    observed = torques.reshape(-1)
+    r_sensor, _, rank, _ = np.linalg.lstsq(design, observed, rcond=None)
     # 平行的重力方向无法约束沿该方向的重心偏移。
     if rank < 3:
         raise ValueError('Insufficient diversity to identify center of mass.')
 
-    r_sensor = R.T @ r_flange
-    torque_rmse = np.sqrt(np.mean((design @ r_flange - observed) ** 2))
+    # 先求传感器原点到重心的向量，再用法兰轴表示同一向量。
+    r_flange = R @ r_sensor
+    torque_rmse = np.sqrt(np.mean((design @ r_sensor - observed) ** 2))
     return r_flange, r_sensor, torque_rmse
 
 
