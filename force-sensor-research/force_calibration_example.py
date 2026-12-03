@@ -39,6 +39,37 @@ def random_rotation(rng):
     return project_rotation(rng.normal(size=(3, 3)))
 
 
+def estimate_center_of_mass(B, torques, R, h):
+    """Return COM along flange axes, COM along sensor axes, and torque RMSE.
+
+    Both positions are measured from the sensor origin in metres.
+    B is (N, 3, 3), torques is (N, 3) in N·m, R is (3, 3), and h is (3,) in N.
+    """
+    B, torques, R, h = (np.asarray(x, dtype=float) for x in (B, torques, R, h))
+    if B.ndim != 3 or B.shape[1:] != (3, 3) or len(B) < 2:
+        raise ValueError('Expected B of shape (N, 3, 3) with at least two poses.')
+    if torques.shape != (len(B), 3) or R.shape != (3, 3) or h.shape != (3,):
+        raise ValueError('Expected torques (N, 3), R (3, 3), and h (3,).')
+    if not all(np.isfinite(x).all() for x in (B, torques, R, h)):
+        raise ValueError('Expected finite inputs.')
+
+    # h 是底座下的重力，包含大小和方向。重心偏移由力矩提供约束。
+    forces_flange = B.transpose(0, 2, 1) @ h
+    # R 只改变力矩分量所用的坐标轴，参考点仍是传感器原点。
+    torques_flange = torques @ R.T
+    # r × F = -skew(F) @ r。每组贡献三行，合成 (3N, 3) 系统。
+    design = np.vstack([-skew(force) for force in forces_flange])
+    observed = torques_flange.reshape(-1)
+    r_flange, _, rank, _ = np.linalg.lstsq(design, observed, rcond=None)
+    # 平行的重力方向无法约束沿该方向的重心偏移。
+    if rank < 3:
+        raise ValueError('Insufficient diversity to identify center of mass.')
+
+    r_sensor = R.T @ r_flange
+    torque_rmse = np.sqrt(np.mean((design @ r_flange - observed) ** 2))
+    return r_flange, r_sensor, torque_rmse
+
+
 def calibrate(forces, torques, B, starts=24, seed=42):
     """Return R_sensor_to_flange, weight_in_base_N, COM_in_sensor_m.
 
@@ -94,16 +125,9 @@ def calibrate(forces, torques, B, starts=24, seed=42):
             best = score, R, h, iteration + 1
 
     _, R, h, iterations = best
-    # 将预测重力从底座转到法兰，再用行向量右乘 R 转回传感器。
-    gravity_sensor = np.einsum('nij,j->ni', A, h) @ R
-    # r x f = -skew(f) @ r; r is expressed in SENSOR coordinates here.
-    # 每个姿态贡献三行，堆成 3N×3。右侧也按样本依次展开三轴力矩。
-    C = np.vstack([-skew(f) for f in gravity_sensor])
-    # 单一重力方向约束不了沿该方向的重心分量，秩检查用于发现这种缺失。
-    if np.linalg.matrix_rank(C) < 3:
-        raise ValueError('Insufficient diversity to identify center of mass.')
-    r = np.linalg.lstsq(C, torques.reshape(-1), rcond=None)[0]
-    return R, h, r, iterations
+    # 补偿在传感器坐标系下进行，因此保留沿传感器轴表示的重心。
+    _, r_sensor, _ = estimate_center_of_mass(B, torques, R, h)
+    return R, h, r_sensor, iterations
 
 
 def compensate(forces, torques, B, R, h, r):

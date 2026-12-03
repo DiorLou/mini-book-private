@@ -18,6 +18,25 @@ fx,fy,fz,tx,ty,tz,b00,b01,b02,b10,b11,b12,b20,b21,b22
 
 [下载带注释的 Python 脚本](./force_calibration_example.py)
 
+## 用已有的旋转和重力求重心
+
+完整标定流程会调用 `estimate_center_of_mass`。如果已经用交替最小二乘得到 `best`，也可以单独调用它。传入的 `torques[i]` 是与 `B[i]` 同一姿态的去零偏三轴力矩。
+
+```python
+from force_calibration_example import estimate_center_of_mass
+
+_, R, h, _ = best
+r_flange, r_sensor, torque_rmse = estimate_center_of_mass(B, torques, R, h)
+
+print("重心位置（沿传感器轴，mm）", r_sensor * 1000)
+print("重心位置（沿法兰轴，mm）", r_flange * 1000)
+print("力矩拟合 RMSE（N·m）", torque_rmse)
+```
+
+两个位置都以传感器原点为起点。力矩拟合 RMSE 用于检查参与求解的姿态；对新姿态的补偿效果由脚本的留出验证报告。
+
+## 完整脚本
+
 ```{literalinclude} force_calibration_example.py
 :language: python
 ```
