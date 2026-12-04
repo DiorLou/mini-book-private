@@ -1,0 +1,30 @@
+version: 1
+
+project:
+  id: force-sensor-research
+  title: Force Sensor Research
+  description: 记录力传感器的原理、标定与机器人应用
+  authors:
+    - Diorlou
+  exports:
+    - id: force-sensor-research-pdf
+      format: typst
+      template: plain_typst_book
+      fontstyle: Noto Sans SC
+      articles:
+        - intro.md
+        - gravity-calibration.md
+        - gravity-calibration-code.md
+      output: _build/exports/force-sensor-research.pdf
+  downloads:
+    - id: force-sensor-research-pdf
+      title: 下载 Force Sensor Research PDF
+
+extends:
+  - toc.yml
+
+site:
+  title: Force Sensor Research
+  template: book-theme
+  options:
+    favicon: ../portal/favicon.ico

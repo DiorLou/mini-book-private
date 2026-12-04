@@ -8,6 +8,7 @@
 | 金融投资 | `finance/` | `/finance/` | `finance-notes.pdf` |
 | American intonation | `american intonation/` | `/american-intonation/` | `american-intonation.pdf` |
 | 记单词 | `vocabulary/` | `/vocabulary/` | `vocabulary-notes.pdf` |
+| Force Sensor Research | `force-sensor-research/` | `/force-sensor-research/` | `force-sensor-research.pdf` |
 
 ## 本地构建
 
@@ -60,4 +61,4 @@ npx --no-install myst build --html
 
 仓库 `DiorLou/mini-book-private` 的可见性为 **Public（公开）**；名称中的 `private` 不代表访问权限。
 
-推送到 `main` 分支后，GitHub Actions 会构建四本书籍，生成首页并部署到 GitHub Pages。
+推送到 `main` 分支后，GitHub Actions 会构建所有书籍，生成首页并部署到 GitHub Pages。
