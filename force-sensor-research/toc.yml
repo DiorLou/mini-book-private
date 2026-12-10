@@ -7,6 +7,9 @@ project:
         - title: 六维力／力矩传感器
           children:
             - file: gravity-calibration.md
+    - title: 机器人应用
+      children:
+        - file: jacobian-rcm.md
     - title: 附录
       children:
         - file: gravity-calibration-code.md
