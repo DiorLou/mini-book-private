@@ -1,3 +1,8 @@
+---
+numbering:
+  equations: false
+---
+
 # 雅可比矩阵与缝合机器人的 RCM 约束
 
 器械穿过套管时，杆可以沿轴向滑动，尖端还要跟踪目标。七个关节该怎样配合？以下公式编号沿用 Nasiri 和 Wang 的[自适应 RCM 论文](https://arxiv.org/pdf/2404.04416)。
@@ -22,9 +27,51 @@ $$
 \tag{1}
 $$
 
-先把括号中的向量简记为 $\mathbf d_{\rm ins}$。两个端点都随关节运动，其中 $\dot{\mathbf x}_{\rm ee}=J_{\rm ee}\dot{\mathbf q}$。
+### 乘积法则为什么会多出一项？
 
-由于两个端点和 $\eta$ 都可以随时间变化，用乘积法则求导，再代入两端点的平移雅可比，得到式（2）。
+把式（1）写成 $\mathbf x_{\rm rcm}(t)=\mathbf x_{\rm ee}(t)+\eta(t)\mathbf d_{\rm ins}(t)$，其中 $\mathbf d_{\rm ins}=\mathbf x_{\rm ins}-\mathbf x_{\rm ee}$。想象在杆上标一个点。即使杆不动，只要把标记从杆长的 25% 移到 30%，这个点的位置也会改变。求速度时，既要算杆怎么动，也要算标记沿杆怎么移动。
+
+**第一步，对两个因子分别求导。** 上方的点表示对时间求导。对标量函数 $u(t)$ 和 $v(t)$，乘积法则是 $(uv)'=u'v+uv'$。这里 $\eta$ 是标量，$\mathbf d_{\rm ins}$ 是向量，对它的三个分量逐一使用同一条法则即可。
+
+$$
+\frac{\mathrm d}{\mathrm dt}(\eta\mathbf d_{\rm ins})
+=\underbrace{\dot\eta\,\mathbf d_{\rm ins}}_{\text{比例变化}}
++\underbrace{\eta\,\dot{\mathbf d}_{\rm ins}}_{\text{端点间向量变化}}.
+$$
+
+例如杆长 0.4 m，若某一瞬间 $\dot\eta=0.1\,\mathrm{s}^{-1}$，仅比例变化就会让标记沿杆朝尖端移动，速度为 $0.4\times0.1=0.04$ m/s。即使杆长固定，杆转动时方向也会改变，因此 $\dot{\mathbf d}_{\rm ins}$ 仍可能非零。
+
+**第二步，展开括号，合并同类项。** 两个位置之差的导数等于两个速度之差，即 $\dot{\mathbf d}_{\rm ins}=\dot{\mathbf x}_{\rm ins}-\dot{\mathbf x}_{\rm ee}$。把式（1）开头的 $\mathbf x_{\rm ee}$ 也一起求导，得到
+
+$$
+\begin{aligned}
+\dot{\mathbf x}_{\rm rcm}
+&=\dot{\mathbf x}_{\rm ee}+\dot\eta\,\mathbf d_{\rm ins}
+  +\eta\,\dot{\mathbf d}_{\rm ins}\\
+&=\dot{\mathbf x}_{\rm ee}
+  +\eta(\dot{\mathbf x}_{\rm ins}-\dot{\mathbf x}_{\rm ee})
+  +\mathbf d_{\rm ins}\dot\eta\\
+&=\underbrace{\dot{\mathbf x}_{\rm ee}-\eta\dot{\mathbf x}_{\rm ee}}
+  _{(1-\eta)\dot{\mathbf x}_{\rm ee}}
+  +\eta\dot{\mathbf x}_{\rm ins}+\mathbf d_{\rm ins}\dot\eta.
+\end{aligned}
+$$
+
+这就解释了 $1-\eta$ 的来源。式（1）开头贡献了一个 $\dot{\mathbf x}_{\rm ee}$，展开括号后又减去了 $\eta\dot{\mathbf x}_{\rm ee}$。
+
+**第三步，把端点速度换成关节速度。** 两端都由同一组关节驱动，所以 $\dot{\mathbf x}_{\rm ee}=J_{\rm ee}\dot{\mathbf q}$、$\dot{\mathbf x}_{\rm ins}=J_{\rm ins}\dot{\mathbf q}$。提取共同的右因子 $\dot{\mathbf q}$，得到
+
+$$
+\begin{aligned}
+\dot{\mathbf x}_{\rm rcm}
+&=(1-\eta)J_{\rm ee}\dot{\mathbf q}
+  +\eta J_{\rm ins}\dot{\mathbf q}+\mathbf d_{\rm ins}\dot\eta\\
+&=\big[(1-\eta)J_{\rm ee}+\eta J_{\rm ins}\big]\dot{\mathbf q}
+  +\mathbf d_{\rm ins}\dot\eta.
+\end{aligned}
+$$
+
+**第四步，拼成分块矩阵。** 把乘 $\dot{\mathbf q}$ 的系数放在左边，把乘 $\dot\eta$ 的向量放在最后一列，再把两个速度上下排列。按行乘开就能还原上式。
 
 $$
 \begin{aligned}
