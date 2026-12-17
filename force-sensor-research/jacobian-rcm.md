@@ -15,11 +15,14 @@ $$
 
 ## RCM 雅可比如何得到
 
-远程运动中心（RCM）在线段上的位置由比例参数 $\eta$ 表示。记 $\mathbf d_{\mathrm{ins}}=\mathbf x_{\mathrm{ins}}-\mathbf x_{\mathrm{ee}}$，则论文式（1）为
+论文用 $\mathbf x_{\rm ee}$ 表示机械臂末端位置，用 $\mathbf x_{\rm ins}$ 表示器械腕部中心。下文把后者简称为器械尖端。**远程运动中心（RCM）** 是这两个点之间按比例选定的点。
 
 $$
-\mathbf x_{\mathrm{rcm}}=\mathbf x_{\mathrm{ee}}+\eta\mathbf d_{\mathrm{ins}}.
+\mathbf x_{\rm rcm}=\mathbf x_{\rm ee}+\eta(\mathbf x_{\rm ins}-\mathbf x_{\rm ee}),\qquad 0<\eta<1.
+\tag{1}
 $$
+
+先把括号中的向量简记为 $\mathbf d_{\rm ins}$。两个端点都随关节运动，其中 $\dot{\mathbf x}_{\rm ee}=J_{\rm ee}\dot{\mathbf q}$。
 
 由于两个端点和 $\eta$ 都可以随时间变化，用乘积法则求导，再代入两端点的平移雅可比，得到式（2）。
 
@@ -33,18 +36,68 @@ $$
 \end{bmatrix}}_{J_{\mathrm{rcm}}\in\mathbb R^{3\times(n+1)}}
 \begin{bmatrix}\dot{\mathbf q}\\\dot\eta\end{bmatrix}.
 \end{aligned}
+\tag{2}
 $$
 
 $\eta$ 是虚拟几何变量。器械沿轴向进出时，穿过固定入口的杆上位置会变化。若两端沿 $\mathbf d_{\mathrm{ins}}$ 方向同速移动，端点速度的有符号分量为 $v$，端点间距为 $L$，则取 $\dot\eta=-v/L$ 可在运动学模型中使 RCM 的瞬时速度为零。要让几何模型中的 RCM 与真实套管入口对应，还需要施加约束或实施控制。
 
-## 用伪逆求速度，用零空间处理冗余
+## 两个速度约束怎样合并
 
-记 $\mathbf u=[\dot{\mathbf q}^{\mathsf T},\dot\eta]^{\mathsf T}$。总任务雅可比 $J_{\mathrm{total}}$ 将 $\mathbf u$ 映射为任务速度。论文式（11）的速度指令可写成
+把式（2）的几何量和系数分别写出。第一块有 $n$ 列，最后一列只乘 $\dot\eta$。
 
 $$
-\mathbf u_{\mathrm{cmd}}
-=J_{\mathrm{total}}^\dagger\dot{\mathbf x}_{\mathrm{cmd}}
-+\left(I-J_{\mathrm{total}}^\dagger J_{\mathrm{total}}\right)\mathbf w.
+\mathbf d_{\rm ins}=\mathbf x_{\rm ins}-\mathbf x_{\rm ee}
+\tag{3}
+$$
+
+$$
+J_{\rm rcm}(\mathbf q,\eta)=\begin{bmatrix}J_{\rm ee}+\eta(J_{\rm ins}-J_{\rm ee}) & \mathbf d_{\rm ins}\end{bmatrix}
+\tag{4}
+$$
+
+器械尖端的位置只由实体关节决定。
+
+$$
+\dot{\mathbf x}_{\rm ins}=J_{\rm ins}(\mathbf q)\dot{\mathbf q}
+\tag{5}
+$$
+
+记 $\mathbf u=[\dot{\mathbf q}^{\mathsf T},\dot\eta]^{\mathsf T}$。控制器分别指定 RCM 和尖端的速度，以下把两个指令简记为 $\mathbf v_{\rm rcm}$ 和 $\mathbf v_{\rm ins}$。
+
+$$
+J_{\rm rcm}(\mathbf q,\eta)\mathbf u=\dot{\mathbf x}_{\rm rcm,cmd}=\mathbf v_{\rm rcm}
+\tag{6}
+$$
+
+$$
+J_{\rm ins}(\mathbf q)\dot{\mathbf q}=\dot{\mathbf x}_{\rm ins,cmd}=\mathbf v_{\rm ins}
+\tag{7}
+$$
+
+把式（7）放在上面、式（6）放在下面。为让两行都能乘同一个 $\mathbf u$，给尖端雅可比补一列零。
+
+$$
+J_{\rm total}(\mathbf q,\eta)\mathbf u=\dot{\mathbf x}_{\rm cmd}
+\tag{8}
+$$
+
+$$
+J_{\rm total}=\begin{bmatrix}J_{\rm ins}&0_{3\times1}\\(1-\eta)J_{\rm ee}+\eta J_{\rm ins}&\mathbf d_{\rm ins}\end{bmatrix}
+\tag{9}
+$$
+
+$$
+\dot{\mathbf x}_{\rm cmd}=\begin{bmatrix}\mathbf v_{\rm ins}\\\mathbf v_{\rm rcm}\end{bmatrix}
+\tag{10}
+$$
+
+## 用伪逆求速度，用零空间处理冗余
+
+从式（8）反求速度。第一项给出基本解，第二项利用自由向量 $\mathbf w$ 调整关节运动。
+
+$$
+\mathbf u_{\rm cmd}=J_{\rm total}^\dagger\dot{\mathbf x}_{\rm cmd}+(I-J_{\rm total}^\dagger J_{\rm total})\mathbf w.
+\tag{11}
 $$
 
 当指令速度可实现时，摩尔–彭若斯伪逆给出满足任务要求的最小欧氏范数解。设 $N=I-J_{\mathrm{total}}^\dagger J_{\mathrm{total}}$，则 $J_{\mathrm{total}}N=0$，所以加上 $N\mathbf w$ 不会改变模型中的瞬时任务速度。举例来说，若任务是 $u_1+u_2=1$，伪逆给出 $(0.5,0.5)$，加上零空间分量 $(0.3,-0.3)$ 后得到 $(0.8,0.2)$，两项之和仍为 1。
@@ -74,7 +127,26 @@ $$
 
 ## 零空间能让插入比例回到 0.25 吗？
 
-式（12）取 $L=(\eta-0.25)^2/2$。梯度 $\mathbf g=\nabla_{(\mathbf q,\eta)}L$ 只有最后一项 $\eta-0.25$ 可能非零。原文式（13）至（14）写 $\mathbf w=\mathbf g$，式（11）把投影项加到主解上。若要降低代价，需要核对这个符号。
+论文选取期望比例 $\eta_0=0.25$。式（12）的代价衡量当前比例偏离这个值的程度。
+
+$$
+L=\tfrac12(\eta-\eta_0)^\mathsf T(\eta-\eta_0)=\tfrac12(\eta-\eta_0)^2
+\tag{12}
+$$
+
+把关节变量与 $\eta$ 当作独立坐标。只有最后一个偏导数可能非零，因为代价只显式依赖 $\eta$。原文写作
+
+$$
+\mathbf w=\nabla_{(\mathbf q,\eta)}L
+\tag{13}
+$$
+
+$$
+\mathbf w=[0,0,0,0,0,0,0,\eta-\eta_0]^\mathsf T.
+\tag{14}
+$$
+
+**符号核对。** 记上述梯度为 $\mathbf g$。由 $N^\mathsf T=N$ 和 $N^2=N$，可得 $\mathbf g^\mathsf T N\mathbf g=\|N\mathbf g\|^2$。式（11）把投影项加到主解上，因此原文的正梯度对代价变化率的贡献非负。
 
 单看次任务，取 $\mathbf w=-k\mathbf g$、$k>0$，则 $\dot L_{\rm sec}=-k\|N\mathbf g\|^2\leq0$。原式的正号给出相反方向。这个推导也说明了一个限制。若杆长 $L_d$ 固定，$\|\mathbf x_{\rm ins}-\mathbf x_{\rm rcm}\|=(1-\eta)L_d$，同时固定两点便固定了 $\eta$。此时 $N\mathbf g=0$，即使有两个冗余自由度，也无法单独改变插入比例。
 
