@@ -15,6 +15,7 @@ project:
         - intro.md
         - gravity-calibration.md
         - jacobian-rcm.md
+        - rcm-force-estimation.md
         - gravity-calibration-code.md
       output: _build/exports/force-sensor-research.pdf
   downloads:
